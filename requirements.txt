@@ -1,0 +1,9 @@
+# The library and CLI run on the standard library alone: SQLite (with FTS5 when
+# the build has it) is the graph store, and config falls back to a small YAML
+# subset parser when PyYAML is absent. That is deliberate -- a memory layer that
+# cannot start blocks the agent it serves.
+
+pytest>=8.0
+
+# Optional: full YAML config support.
+# PyYAML>=6.0
