@@ -1,4 +1,4 @@
-# memory-file-graph-sync
+# Synchronizing Markdown memory with a knowledge graph
 
 A knowledge-graph index that sits beside an agent's plain Markdown memory files,
 keeps itself in sync by content hash, and answers questions the files themselves
@@ -57,59 +57,7 @@ Two things it deliberately does **not** do:
 
 ## Architecture
 
-```mermaid
-flowchart TB
-    subgraph disk["Your files — never modified"]
-        MD[("MEMORY.md<br/>memory/*.md")]
-    end
-
-    subgraph startup["Phase 1 · startup"]
-        H["content_hash()<br/>sha256 per file"]
-        D{"hash changed?"}
-        SK["skip<br/>(the common case)"]
-        FG["forget_file()<br/>drop stale chunks + edges"]
-        CH["split_chunks()<br/>400 tokens, 80 overlap"]
-        EX["extract()<br/>rule-based triples"]
-    end
-
-    subgraph db[("SQLite graph · one file")]
-        FILES["files<br/>path → sha256"]
-        CHUNKS["chunks + FTS5"]
-        ENT["entities"]
-        REL["relationships<br/>with provenance"]
-    end
-
-    subgraph pre["Phase 2 · before each agent turn"]
-        Q["query"]
-        LEX["search_chunks()<br/>lexical"]
-        SEED["find_entities()<br/>names in query + hits"]
-        TRAV["neighbourhood()<br/>bounded traversal"]
-        CTX["RecalledContext.render()<br/>facts, then evidence"]
-    end
-
-    subgraph post["Phase 3 · after each agent turn"]
-        RESYNC["sync() again<br/>picks up the agent's own edits"]
-    end
-
-    MD --> H --> D
-    D -->|no| SK
-    D -->|yes| FG --> CH --> EX
-    CH --> CHUNKS
-    EX --> ENT
-    EX --> REL
-    H --> FILES
-
-    Q --> LEX --> SEED
-    CHUNKS --> LEX
-    ENT --> SEED --> TRAV
-    REL --> TRAV
-    TRAV --> CTX
-    LEX --> CTX
-    CTX --> AGENT["agent prompt"]
-
-    AGENT --> RESYNC --> MD
-    RESYNC -.->|same code path as startup| H
-```
+![Synchronizing Markdown memory with a knowledge graph · Architecture and data flow](docs/architecture.svg)
 
 The three phases are one operation called at three moments. That is what the
 content hash buys: unchanged files — nearly all of them, nearly always — cost
@@ -134,7 +82,7 @@ Reading order: `extract.py` for what a fact *is*, `store.py` for how it is kept,
 ## Running it
 
 ```bash
-pip install -r requirements.txt
+python -m pip install -r requirements.txt
 python memory_sync.py demo
 ```
 
